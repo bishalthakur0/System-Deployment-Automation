@@ -1,0 +1,74 @@
+---
+- name: Provision and Configure Linux Servers
+  hosts: all
+  become: true
+  gather_facts: true
+
+  roles:
+    - common
+    - webserver
+    - database
+    - application
+
+- name: Deploy Go Monitoring Tool
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Create directory for Go app
+      ansible.builtin.file:
+        path: /opt/go-monitor
+        state: directory
+        mode: '0755'
+
+    - name: Copy Go monitoring binary
+      ansible.builtin.copy:
+        src: ../main
+        dest: /opt/go-monitor/main
+        mode: '0755'
+
+    - name: Create systemd service for Go monitor
+      ansible.builtin.template:
+        src: templates/go-monitor.service.j2
+        dest: /etc/systemd/system/go-monitor.service
+      notify: Restart go-monitor
+
+  handlers:
+    - name: Restart go-monitor
+      ansible.builtin.systemd:
+        name: go-monitor
+        state: restarted
+        daemon_reload: true
+
+- name: Monitor and Automate Actions
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Fetch CPU and Memory metrics from Go app
+      ansible.builtin.uri:
+        url: http://localhost:8080/metrics
+        method: GET
+        return_content: true
+      register: metrics_output
+      until: metrics_output.status == 200
+      retries: 5
+      delay: 10
+
+    - name: Parse CPU usage
+      ansible.builtin.set_fact:
+        cpu_usage: "{{ metrics_output.content | regex_search('CPU_Usage_Percent=([0-9.]+)') | first | float }}"
+
+    - name: Parse Memory usage
+      ansible.builtin.set_fact:
+        mem_usage: "{{ metrics_output.content | regex_search('Memory_Usage_Percent=([0-9.]+)') | first | float }}"
+
+    - name: Check CPU threshold and trigger action
+      ansible.builtin.debug:
+        msg: "CPU usage ({{ cpu_usage }}%) exceeds threshold! Triggering scaling action."
+      when: cpu_usage > 85.0 # Configurable threshold
+
+    - name: Check Memory threshold and trigger action
+      ansible.builtin.debug:
+        msg: "Memory usage ({{ mem_usage }}%) exceeds threshold! Triggering cache clear/restart."
+      when: mem_usage > 80.0 # Configurable threshold

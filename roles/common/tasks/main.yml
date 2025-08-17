@@ -1,0 +1,29 @@
+---
+- name: Update apt cache (Ubuntu/Debian)
+  ansible.builtin.apt:
+    update_cache: yes
+    force_apt_get: yes
+    cache_valid_time: 3600
+  when: ansible_os_family == "Debian"
+
+- name: Install common packages
+  ansible.builtin.package:
+    name:
+      - curl
+      - wget
+      - git
+      - vim
+    state: present
+
+- name: Ensure a 'deploy' user exists
+  ansible.builtin.user:
+    name: deploy
+    state: present
+    shell: /bin/bash
+    create_home: yes
+
+- name: Add 'deploy' user to sudoers (without password)
+  ansible.builtin.lineinfile:
+    path: /etc/sudoers
+    line: 'deploy ALL=(ALL) NOPASSWD: ALL'
+    validate: 'visudo -cf %s'

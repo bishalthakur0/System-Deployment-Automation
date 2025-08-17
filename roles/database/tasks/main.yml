@@ -1,0 +1,45 @@
+---
+- name: Install PostgreSQL
+  ansible.builtin.package:
+    name: postgresql
+    state: present
+
+- name: Start PostgreSQL service
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: yes
+
+- name: Create a new database user
+  ansible.builtin.postgresql_user:
+    db: postgres
+    name: myuser
+    password: mypassword
+    state: present
+
+- name: Create a new database
+  ansible.builtin.postgresql_db:
+    name: mydb
+    owner: myuser
+    state: present
+
+- name: Configure PostgreSQL to listen on all interfaces
+  ansible.builtin.lineinfile:
+    path: /etc/postgresql/{{ ansible_distribution_version }}/main/postgresql.conf
+    regexp: "^#?listen_addresses"
+    line: "listen_addresses = '*'"
+  notify: Restart PostgreSQL
+
+- name: Allow remote connections to PostgreSQL
+  ansible.builtin.lineinfile:
+    path: /etc/postgresql/{{ ansible_distribution_version }}/main/pg_hba.conf
+    line: "host    all             all             0.0.0.0/0               md5"
+    insertafter: EOF
+  notify: Restart PostgreSQL
+
+- name: Open PostgreSQL port (5432) in firewall
+  ansible.builtin.ufw:
+    rule: allow
+    port: '5432'
+    proto: tcp
+    state: enabled

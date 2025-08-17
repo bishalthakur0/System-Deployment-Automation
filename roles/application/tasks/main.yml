@@ -1,0 +1,25 @@
+---
+- name: Install Docker
+  ansible.builtin.package:
+    name: docker.io
+    state: present
+
+- name: Start Docker service
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: yes
+
+- name: Add current user to docker group
+  ansible.builtin.user:
+    name: "{{ ansible_user_id }}"
+    groups: docker
+    append: yes
+
+- name: Deploy sample Docker container (Nginx)
+  community.docker.docker_container:
+    name: sample_nginx
+    image: nginx:latest
+    state: started
+    ports:
+      - "8080:80"

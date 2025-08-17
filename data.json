@@ -1,0 +1,19 @@
+{
+  "servers": [
+    {
+      "name": "web1",
+      "ip": "your_web_server_ip",
+      "roles": ["webserver", "common"]
+    },
+    {
+      "name": "db1",
+      "ip": "your_db_server_ip",
+      "roles": ["database", "common"]
+    },
+    {
+      "name": "app1",
+      "ip": "your_app_server_ip",
+      "roles": ["application", "common"]
+    }
+  ]
+}

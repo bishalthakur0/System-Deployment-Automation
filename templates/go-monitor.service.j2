@@ -1,0 +1,12 @@
+[Unit]
+Description=Go System Monitor Service
+After=network.target
+
+[Service]
+ExecStart=/opt/go-monitor/main
+WorkingDirectory=/opt/go-monitor
+Restart=always
+User=root
+
+[Install]
+WantedBy=multi-user.target
